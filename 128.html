@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>128</title>
+<style>
+/* Make sizing predictable and respect the device safe area */
+* { box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  max-width: 400px;
+  width: min(400px, calc(100% - 40px)); /* stay within viewport with 20px margins */
+  margin: 20px auto;
+  padding: 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); /* avoid iPhone home indicator */
+  /* analogous to tile blue: a soft light-blue background */
+  background: linear-gradient(180deg, #eef7ff 0%, #e7f2fb 100%);
+  border: 1px solid #d3eafc; /* complementary light blue border */
+  border-radius: 8px;
+  overflow-x: hidden; /* hide any accidental horizontal overflow */
+  -webkit-overflow-scrolling: touch;
+} 
+label {
+display: block;
+margin-bottom: 8px;
+font-size: 14px;
+}
+input, select {
+  width: 100%;
+  padding: 6px;
+  margin-bottom: 12px;
+  box-sizing: border-box;
+  font-size: 20px;
+}
+
+/* Visually hide the native select but keep it in the DOM for forms and accessibility */
+select#inputNumber {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Tile grid styling */
+.tile-grid {
+  margin-top: 6px; /* reduced so tiles appear closer to the top */
+  display: grid;
+  /* auto-fit/minmax lets tiles grow to fill the available width responsively */
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.tile {
+  -webkit-appearance: none;
+  appearance: none;
+  aspect-ratio: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  /* blue tiles */
+  background: linear-gradient(#2b82d9, #226bb3);
+  border: 1px solid rgba(16,90,160,0.9);
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.06);
+  font-size: 18px;
+  color: #fff; /* white numbers for contrast */
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+  min-width: 0;
+}
+
+.tile:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(34,107,179,0.12); }
+
+/* Darker-blue styling for 1/16 tiles */
+.tile.sixteenth {
+  background: linear-gradient(#154d8b, #0f3f6f);
+  border: 1px solid rgba(8,50,100,0.95);
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.09);
+}
+.tile.sixteenth:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(8,50,100,0.14); }
+
+/* Lighter-blue styling for 1/32 tiles */
+.tile.thirtysecond {
+  background: linear-gradient(#a9d7f7, #83c4ef);
+  border: 1px solid rgba(80,156,200,0.9);
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.04);
+  color: #042a44; /* darker text for contrast */
+}
+.tile.thirtysecond:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(80,156,200,0.12); }
+
+/* Darker analogous blue for special tiles (61 and 90) */
+.tile.analogous {
+  background: linear-gradient(#155a78, #0f4660);
+  border: 1px solid rgba(10,65,100,0.95);
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.10);
+}
+.tile.analogous:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(10,65,100,0.16); }
+
+/* Analogous purple for special tiles (60 and 91) */
+.tile.analogous-purple {
+  background: linear-gradient(#6b3fa6, #52307f);
+  border: 1px solid rgba(88,48,128,0.95);
+  box-shadow: inset 0 -6px 0 rgba(0,0,0,0.10);
+}
+.tile.analogous-purple:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(88,48,128,0.16); }
+
+.tile.selected {
+  /* Complementary warm/orange when pressed */
+  background: linear-gradient(#ffb86b, #ff984f);
+  color: #111; /* dark text for better contrast on warm background */
+  box-shadow: 0 3px 8px rgba(255,153,51,0.18);
+  border-color: rgba(200,110,45,0.95);
+  font-weight: 700;
+  transform: translateY(-1px) scale(1.02);
+}
+.tile.selected:hover { transform: translateY(-2px) scale(1.03); }
+
+/* Make tiles larger and use more columns in landscape on phones */
+@media (orientation: landscape) and (max-width: 900px) {
+  /* Make the page container expand to fill the viewport in landscape */
+  body { width: calc(100% - 24px); margin: 12px auto; padding: 12px; max-width: none; }
+  /* Ensure the grid stretches and tiles grow to fill the width */
+  .tile-grid { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 14px; justify-items: stretch; align-items: stretch; width: 100%; }
+  .tile { font-size: 20px; border-radius: 8px; width: 100%; }
+}
+
+/* Extra-wide screens: allow bigger tiles and let container expand to fill monitor */
+@media (min-width: 900px) {
+  /* Let the main container grow on large screens so tiles can spread out */
+  body { max-width: none; width: calc(100% - 48px); margin: 24px auto; }
+
+  .tile-grid {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 18px;
+    width: 100%;
+    justify-items: stretch;
+    align-items: stretch;
+  }
+
+  .tile { font-size: 20px; border-radius: 8px; }
+}
+
+/* Ensure tiles stay within their grid cell and don't force overflow */
+.tile {
+  min-width: 0;
+  max-width: 100%;
+} 
+
+.tile:focus { box-shadow: 0 0 0 4px rgba(34,107,179,0.18); border-color: rgba(11,73,140,0.95); }
+
+.tile:focus {
+  box-shadow: 0 0 0 3px rgba(0,123,255,0.12);
+  border-color: #999;
+}
+
+/* Make grid adapt on small phones in portrait orientation: force 8 columns */
+/* Broaden max-width so larger iPhones in portrait also match */
+@media (orientation: portrait) and (max-width: 820px) {
+  /* Force eight equal columns and tighten spacing so all tiles fit */
+  .tile-grid { grid-template-columns: repeat(8, 1fr) !important; gap: 6px; width: 100%; justify-items: stretch; }
+  .tile { font-size: 12px; padding: 0.25rem; }
+}
+@media (orientation: portrait) and (max-width: 420px) {
+  /* Denser on very small phones */
+  .tile-grid { grid-template-columns: repeat(8, 1fr) !important; gap: 4px; }
+  .tile { font-size: 11px; padding: 0.2rem; }
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+-webkit-appearance: none;
+margin: 0;
+}
+/*input[type="number"] { */
+/*-moz-appearance: textfield; /* Firefox */
+/*-webkit-appearance: spinner; /* Ensures iOS shows scrolling picker */
+/*}*/
+.results-container {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.result {
+  margin: 0;
+  padding: 8px 10px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 8px;
+  min-width: 88px;
+  text-align: center;
+}
+.result span {
+  font-size: 1.15em;
+  font-weight: 700;
+  display: block;
+} 
+h1 {
+font-size: 20px;
+margin: 0 0 12px;
+text-align: center;
+}
+h2 {
+font-size: 16px;
+margin: 22px 0 8px;
+text-align: center;
+}
+/* Print-specific styles */
+@media print {
+body {
+max-width: 7.5in; /* 8.5in - 0.5in margins on each side */
+margin: 0.5in;
+padding: 0;
+border: none;
+font-size: 12pt;
+line-height: 1.2;
+}
+h1 {
+font-size: 16pt;
+margin-bottom: 8pt;
+}
+h2 {
+font-size: 14pt;
+margin: 8pt 0;
+}
+label, .result {
+font-size: 12pt;
+}
+input, select {
+display: none; /* Hide inputs for print */
+}
+.result span {
+font-size: 14pt;
+}
+@page {
+size: 8.5in 11in;
+margin: 0.5in;
+}
+}
+</style>
+</head>
+<body>
+<!-- Hidden native select kept for accessibility; visual tiles below -->
+<select id="inputNumber" aria-hidden="true"></select>
+
+<div id="tileGrid" class="tile-grid" role="list" aria-label="Choose a number between 1 and 128"></div> 
+
+<!-- Compact results placed directly under the grid -->
+<div class="results-container" id="resultsContainer" aria-live="polite">
+  <div class="result">
+    <span id="fraction">0</span><strong> Closest 32nd</strong>
+  </div>
+  <div class="result">
+    <span id="decimal">0.00000</span><strong> Inches</strong>
+  </div>
+  <div class="result">
+    <span id="mm">0.00000</span><strong> mm</strong>
+  </div>
+</div>
+
+<script>
+// Function to calculate GCD for fraction simplification
+function gcd(a, b) {
+    return b === 0 ? a : gcd(b, a % b);
+}
+
+// Function to convert decimal to fraction rounded to nearest 32nd
+function toNearest32nd(decimal) {
+    if (decimal === 0) return "0";
+    // Round to nearest 1/32
+    const denominator = 32;
+    const numerator = Math.round(decimal * denominator);
+    if (numerator === 0) return "0";
+    // Simplify the fraction
+    const divisor = gcd(Math.abs(numerator), denominator);
+    const simplifiedNumerator = numerator / divisor;
+    const simplifiedDenominator = denominator / divisor;
+    if (simplifiedDenominator === 1) return `${simplifiedNumerator}`;
+    return `${simplifiedNumerator}/${simplifiedDenominator}`;
+}
+
+const input = document.getElementById('inputNumber');
+const decimal = document.getElementById('decimal');
+const mm = document.getElementById('mm');
+const fraction = document.getElementById('fraction');
+
+// Track whether the page is in the initial load (prevent automatic scrolling on start)
+let isInitialLoad = true; 
+
+// Populate the native select (kept hidden for forms/accessibility)
+for (let i = 1; i <= 128; i++) {
+    const option = document.createElement('option');
+    option.value = i;
+    option.textContent = i;
+    input.appendChild(option);
+}
+
+// Hide the native select visually but keep it for forms
+input.style.position = 'absolute';
+input.style.left = '-9999px';
+
+// Create tile grid and tiles
+const tileGrid = document.getElementById('tileGrid');
+// Tiles 61 and 90 use darker analogous blue; 60 and 91 use an analogous purple
+// Add: tiles 32 (1/4), 64 (1/2), 96 (3/4), and 30 -> purple; tile 31 -> analogous blue
+const analogousBlueTiles = new Set([61, 90, 31]);
+const analogousPurpleTiles = new Set([60, 91, 32, 64, 96, 30]);
+for (let i = 1; i <= 128; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tile';
+
+    // Special case: 128 => 1 (whole inch) styled like the darker sixteenth tiles
+    if (i === 128) {
+        btn.textContent = '1';
+        btn.classList.add('sixteenth');
+        btn.setAttribute('aria-label', `1 of an inch (128/128)`);
+    }
+    // For values divisible by 8 (8/128 = 1/16), show as 1/16, 3/16 ... up to 15/16 (i <= 120)
+    else if (i % 8 === 0 && i <= 120) {
+        // Simplify the fraction (numerator/16) to lowest terms, e.g. 2/16 -> 1/8
+        const numerator16 = i / 8;
+        const g = gcd(numerator16, 16);
+        const num = numerator16 / g;
+        const den = 16 / g;
+        const label = den === 1 ? `${num}` : `${num}/${den}`;
+        btn.textContent = label;
+        btn.classList.add('sixteenth');
+        btn.setAttribute('aria-label', `${label} of an inch (${i}/128)`);
+    } else if (i % 4 === 0 && i <= 124) {
+        // Show as reduced 1/32 fractions for multiples of 4 (4/128 = 1/32)
+        const numerator32 = i / 4; // e.g., 4 -> 1, 12 -> 3
+        const g32 = gcd(numerator32, 32);
+        const n = numerator32 / g32;
+        const d = 32 / g32;
+        const label32 = d === 1 ? `${n}` : `${n}/${d}`;
+        btn.textContent = label32;
+        // Do not add the thirtysecond class for purple tiles (they will keep purple styling)
+        if (!analogousPurpleTiles.has(i)) btn.classList.add('thirtysecond');
+        btn.setAttribute('aria-label', `${label32} of an inch (${i}/128)`);
+    } else {
+        // Default: show the raw 128ths number
+        btn.textContent = i;
+        btn.setAttribute('aria-label', `${i} of 128ths`);
+    }
+
+    // Apply special highlight classes after content is set
+    if (analogousPurpleTiles.has(i)) {
+        btn.classList.add('analogous-purple');
+        const existingLabel = btn.getAttribute('aria-label') || `${i} of 128ths`;
+        btn.setAttribute('aria-label', existingLabel + ' — highlighted (purple)');
+    }
+    if (analogousBlueTiles.has(i)) {
+        btn.classList.add('analogous');
+        const existingLabel = btn.getAttribute('aria-label') || `${i} of 128ths`;
+        btn.setAttribute('aria-label', existingLabel + ' — highlighted');
+    }
+
+    btn.dataset.value = i;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.addEventListener('click', () => selectTile(i));
+    btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectTile(i);
+        } else {
+            handleArrowKeys(e);
+        }
+    });
+    tileGrid.appendChild(btn);
+}
+
+function clearSelected() {
+    const prev = tileGrid.querySelector('.tile.selected');
+    if (prev) {
+        prev.classList.remove('selected');
+        prev.setAttribute('aria-pressed', 'false');
+    }
+}
+function selectTile(n) {
+    clearSelected();
+    const btn = tileGrid.querySelector(`button[data-value="${n}"]`);
+    if (btn) {
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.focus();
+    }
+    input.value = String(n);
+    updateResults(n);
+}
+
+function handleArrowKeys(e) {
+    const focused = document.activeElement;
+    if (!focused || !focused.classList.contains('tile')) return;
+    const tiles = Array.from(tileGrid.querySelectorAll('.tile'));
+    const idx = tiles.indexOf(focused);
+    const tileWidth = focused.offsetWidth;
+    const cols = Math.max(1, Math.round(tileGrid.clientWidth / tileWidth));
+    let newIndex = idx;
+    if (e.key === 'ArrowRight') newIndex = (idx + 1) % tiles.length;
+    if (e.key === 'ArrowLeft') newIndex = (idx - 1 + tiles.length) % tiles.length;
+    if (e.key === 'ArrowDown') newIndex = Math.min(idx + cols, tiles.length - 1);
+    if (e.key === 'ArrowUp') newIndex = Math.max(idx - cols, 0);
+    if (newIndex !== idx) {
+        e.preventDefault();
+        tiles[newIndex].focus();
+    }
+}
+
+// Sync changes from native select if changed programmatically
+input.addEventListener('change', () => {
+    const value = parseInt(input.value, 10);
+    if (!Number.isNaN(value)) selectTile(value);
+});
+
+// Update results - decimal, mm, and fraction
+function updateResults(x) {
+    const dec = (x / 128).toFixed(5);
+    const mmVal = ((x / 128) * 25.4).toFixed(3);
+    const fracDecimal = x / 128;
+    const frac = toNearest32nd(fracDecimal);
+    decimal.textContent = dec;
+    mm.textContent = mmVal;
+    fraction.textContent = frac;
+
+    // After updating, scroll the page to its bottom so the bottom border is visible.
+    // Only scroll when not in the initial page load.
+    // Delay slightly so layout and paint settle on mobile browsers.
+    if (!isInitialLoad) {
+      setTimeout(() => {
+          const resultsContainer = document.getElementById('resultsContainer');
+          if (resultsContainer) {
+              resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          } else {
+              const docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+              const viewport = window.innerHeight || document.documentElement.clientHeight;
+              const target = Math.max(0, docHeight - viewport);
+              window.scrollTo({ top: target, behavior: 'smooth' });
+          }
+      }, 100);
+    }
+}
+
+// Initialize with default value 1 (don't auto-scroll on page open)
+selectTile(1);
+// End initial load; subsequent updates will scroll
+isInitialLoad = false;
+</script>
+</body>
+</html>
